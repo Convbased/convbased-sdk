@@ -112,7 +112,7 @@
 		<h1>
 			Convbased SDK Demo
 			<small style="font-weight: normal; opacity: 0.7;">
-				· <span id="status">idle</span>
+				(<span id="status">idle</span>)
 			</small>
 		</h1>
 
@@ -127,7 +127,7 @@
 					placeholder="eyJ..."
 				/>
 				<small style="opacity:0.6;">
-					Use client ID <code>convbased-h5-demo</code> and the
+					Request a short-lived token from your backend with client ID <code>convbased-h5-demo</code> and the
 					<code>realtime</code> scope for the selected model.
 				</small>
 			</label>
@@ -167,7 +167,7 @@
 
 		<script src="https://cdn.weights.chat/sdk/convbased-sdk.global.js"></script>
 		<script>
-			// Loaded from cdn.weights.chat above; surfaces as window.Convbased.
+			// The CDN build exposes window.Convbased.
 			if (!window.Convbased) {
 				const msg = document.createElement("div");
 				msg.style.cssText =
@@ -186,8 +186,7 @@
 			const statusEl = $("status");
 			const remoteAudio = $("remote");
 
-			// `session` is the handle returned by startVoiceChange — all the WebRTC
-			// and signaling plumbing stays inside the SDK.
+			// The mute and disconnect buttons use the session returned by startVoiceChange.
 			let session = null;
 			let muted = false;
 
@@ -225,8 +224,7 @@
 
 				setStatus("connecting");
 				try {
-					// One call: capture the mic, negotiate, and stream the converted
-					// voice into the <audio> element.
+					// The SDK opens the microphone and plays the converted audio through remoteAudio.
 					session = await Convbased.startVoiceChange({
 						auth: {
 							clientId: "convbased-h5-demo",

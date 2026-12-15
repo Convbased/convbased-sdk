@@ -1,8 +1,6 @@
-// Minimal TS usage sketch — live voice change. Drop this into a Vite / Vue /
-// React app; it depends only on `@convbased/sdk` and the browser's WebRTC stack.
-//
-// Build the SDK first (`npm run build` at the repo root), then in your own
-// project:
+// This browser example requires @convbased/sdk and WebRTC.
+// Run `npm run build` at the repository root before using a local SDK build.
+// Start the session from a click handler so the browser can play the output.
 //
 //   import { runDemo } from "./main";
 //   document.getElementById("start")!.addEventListener("click", async () => {
@@ -38,8 +36,7 @@ export interface DemoOptions {
 }
 
 export async function runDemo(opts: DemoOptions): Promise<VoiceSession> {
-	// One call: capture the mic, negotiate, and start streaming the converted
-	// voice into `output`. The SDK wires the audio element and plays it for us.
+	// The SDK opens the microphone and plays the converted stream through audioEl.
 	const session = await Convbased.startVoiceChange({
 		auth: opts.auth,
 		modelId: opts.modelId,
@@ -49,7 +46,7 @@ export async function runDemo(opts: DemoOptions): Promise<VoiceSession> {
 		onError: (err) => console.error("[convbased] error:", err),
 	});
 
-	// Adjust pitch live; `session.stop()` ends the session and releases the mic.
+	// Pitch changes apply immediately. Call session.stop() to release the microphone.
 	session.setPitch(2);
 	return session;
 }

@@ -1,16 +1,4 @@
-// High-level façade over the lower-level clients. The three Convbased
-// capabilities — live voice change, file conversion, and text-to-speech — each
-// follow a fixed choreography (open a session, wire a handful of events, attach
-// the resulting audio, tear down). This module folds that choreography into one
-// call per capability so consumers never touch the WebRTC / signaling / GraphQL
-// machinery underneath.
-//
-//   const session = await Convbased.startVoiceChange({ auth, modelId, output: audioEl });
-//   const file    = await Convbased.convertFile({ auth, modelId, file: blob });
-//   const speech  = await Convbased.textToSpeech({ auth, voice: blob, text });
-//
-// Reach for the underlying `ConvbasedClient` / `TtsClient` only when you need
-// the raw event stream or self-hosted endpoints.
+// Use ConvbasedClient or TtsClient for individual events or custom endpoints.
 
 import { ConvbasedClient } from "./client.js";
 import { TtsClient } from "./tts.js";
@@ -58,9 +46,9 @@ export interface StartVoiceChangeOptions {
 	onError?: (err: Error) => void;
 }
 
-/** A live voice-change session. Returned once audio is flowing both ways. */
+/** A live session returned when the server signals readiness. */
 export interface VoiceSession {
-	/** The converted (voice-changed) stream, for custom audio wiring. */
+	/** Null until the remote track arrives and again after disconnect. */
 	readonly stream: MediaStream | null;
 	/** Shift the converted voice up/down, in semitones. */
 	setPitch(semitones: number): void;
@@ -152,9 +140,8 @@ function attachOutput(output: VoiceOutput, stream: MediaStream): void {
 }
 
 /**
- * Open a live voice-change session: capture the mic, negotiate the connection,
- * and start streaming converted audio to `output`. Resolves once audio is
- * flowing; rejects if the session can't be established.
+ * Open a voice session. The browser delivers the remote track to `output`
+ * independently of the server's readiness signal.
  */
 export async function startVoiceChange(
 	opts: StartVoiceChangeOptions
@@ -218,9 +205,8 @@ export async function startVoiceChange(
 }
 
 /**
- * Convert a whole audio file through the model. Spins up a session, runs the
- * conversion task, and tears the session down again. Resolves with the
- * converted audio's download URL.
+ * Open a WebRTC session with microphone access and both realtime and file_inference
+ * scopes. Close the session on success or failure.
  */
 export async function convertFile(
 	opts: ConvertFileOptions

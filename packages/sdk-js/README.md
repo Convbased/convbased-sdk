@@ -6,9 +6,18 @@ Browser SDK for real-time voice conversion, file conversion, and text-to-speech.
 npm install @convbased/sdk
 ```
 
+For a browser page without a bundler, load the [CDN build](https://cdn.weights.chat/sdk/convbased-sdk.global.js) as a script. It exposes `window.Convbased`. See the [H5 example](https://github.com/Convbased/convbased-sdk/blob/main/examples/h5/index.html).
+
 ## Authentication
 
-Version 0.3 replaces `apiKey` with `auth`. Your backend issues short-lived SDK tokens bound to the requested client, scopes, and resource. Keep API keys on that backend; never embed them in browser code. The service must support signaling tickets; use 0.2 for legacy servers.
+Keep your API key on the backend. The browser uses short-lived SDK tokens bound to a client, scopes and resource. Voice conversion also requires a one-time signaling ticket, which the SDK requests automatically.
+
+| Method | Required scopes | Resource |
+| --- | --- | --- |
+| `startVoiceChange` | `realtime` | Selected `vc_model` |
+| `convertFile` | `realtime`, `file_inference` | Selected `vc_model` |
+| `getFileInferenceTask` | `file_inference` | Original `vc_model` |
+| `textToSpeech` | `tts` | `tts` |
 
 Implement `/api/convbased/sdk-token` on your backend, authenticate the caller, and authorize the requested scopes and resource before issuing a token. The SDK caches tokens and calls `tokenProvider` when a refresh is needed.
 
@@ -33,6 +42,8 @@ For a non-refreshing session, use `auth: { clientId, sessionToken }` instead.
 
 ## Real-time voice conversion
 
+Start from a user action on HTTPS or localhost so the browser can request microphone access and play the result.
+
 ```ts
 const session = await Convbased.startVoiceChange({
 	auth,
@@ -44,11 +55,14 @@ const session = await Convbased.startVoiceChange({
 });
 
 session.setPitch(2);
-session.mute();
-await session.stop(); // Release the microphone and connection.
+document.querySelector("#stop")!.addEventListener("click", () => session.stop(), { once: true });
 ```
 
-`output` also accepts a callback receiving the converted `MediaStream`. Pass an existing stream as `input` to use preprocessed audio. Each session owns one connection; start a new session after stopping it. Browser media APIs are required.
+`startVoiceChange()` resolves when the service is ready. The remote track can arrive before or after that signal. Until it arrives, `session.stream` is `null`. Pass a callback as `output` to receive the `MediaStream` as soon as it arrives.
+
+Pass an existing `MediaStream` as `input` to skip microphone capture. Stopping the session also stops its input tracks. Pass `input.clone()` if you need to keep the original stream.
+
+Use `session.update({ pitch: 12, dynamic_f0: true })` to vary the pitch shift with the input frequency. See [VoicePreferences](src/types.ts) for the default curve and custom control points.
 
 ## File conversion
 
@@ -108,4 +122,4 @@ Source and reference audio must be at most 100 MB and have a `mp3`, `wav`, `ogg`
 
 Use `ConvbasedClient` for session events and custom signaling endpoints, or `TtsClient` for the TTS job lifecycle. Both are exported from the package entry point. API types are in [src/convbased.ts](src/convbased.ts), [src/types.ts](src/types.ts), and [src/tts.ts](src/tts.ts).
 
-See the [H5 example](https://github.com/Convbased/convbased-sdk/blob/main/examples/h5/index.html) and [TypeScript examples](https://github.com/Convbased/convbased-sdk/tree/main/examples/vanilla-ts/).
+See the [TypeScript examples](https://github.com/Convbased/convbased-sdk/tree/main/examples/vanilla-ts/).

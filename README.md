@@ -6,7 +6,7 @@ Browser SDK for real-time voice conversion, file conversion, and text-to-speech,
 npm install @convbased/sdk
 ```
 
-Version 0.3 uses short-lived SDK tokens and one-time signaling tickets. Replace browser `apiKey` options with `auth.tokenProvider`; keep long-lived keys on your backend. See the [SDK guide](packages/sdk-js/README.md) for usage and migration.
+Keep your API key on the backend. In the browser, use `auth.tokenProvider` to request short-lived tokens from your backend. The [SDK guide](packages/sdk-js/README.md) covers permissions, audio playback and task recovery.
 
 | Path | Contents |
 | --- | --- |
@@ -30,4 +30,7 @@ git diff --check
 
 On Linux, run `./integrations/raspberry-pi/bluetooth-mic/check.sh` for Bash and Python checks.
 
-[Developer documentation](https://docs.weights.chat/) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+- [Developer documentation](https://docs.weights.chat/)
+- [Security](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [MIT license](LICENSE)

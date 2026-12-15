@@ -117,9 +117,8 @@ type ClientEvents = {
  *     signaling socket.
  *  4. Apply the `answer` and `ice_candidate` messages from the server, fire
  *     local ICE candidates back over signaling.
- *  5. When the server sends `{code: SERVICE_READY}` the processed track is
- *     emitted via the `track` event — wire it to an `<audio>` element to hear
- *     converted audio.
+ *  5. Listen for `track` before calling `connect()`. The browser can deliver
+ *     the remote audio track before or after the server sends SERVICE_READY.
  *
  * The client is single-use: call `connect()` once, then `disconnect()` to
  * tear everything down. Create a fresh instance for a new session.
@@ -200,7 +199,7 @@ export class ConvbasedClient extends TypedEmitter<ClientEvents> {
 
 	/**
 	 * Open the signaling socket, capture audio, and run WebRTC negotiation.
-	 * Resolves when the server emits SERVICE_READY (audio is flowing both ways).
+	 * Resolves on SERVICE_READY. The remote track arrives through the track event.
 	 * Rejects on auth failures, signaling errors, or negotiation timeouts.
 	 */
 	async connect(opts: ConnectOptions): Promise<void> {
