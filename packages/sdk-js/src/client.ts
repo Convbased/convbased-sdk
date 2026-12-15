@@ -605,24 +605,14 @@ export class ConvbasedClient extends TypedEmitter<ClientEvents> {
 
 	private async resolveIceServers(): Promise<RTCServersConfig[]> {
 		if (this.opts.iceServers?.length) return this.opts.iceServers;
-		if (typeof this.opts.graphqlUrl === "string") {
-			try {
-				const tokenRequest = this.requireTokenRequest("realtime");
-				const cfg = await fetchRTCServers({
-					graphqlUrl: this.opts.graphqlUrl,
-					auth: this.auth,
-					tokenRequest,
-				});
-				if (cfg.urls?.length) return [cfg];
-			} catch (e) {
-				if (e instanceof SdkServiceError && e.retryable === false) throw e;
-				this.logger.warn?.(
-					"[convbased-sdk] fetchRTCServers failed, falling back to STUN:",
-					e
-				);
-			}
-		}
-		return DEFAULT_STUN_SERVERS;
+		if (typeof this.opts.graphqlUrl !== "string") return DEFAULT_STUN_SERVERS;
+		return [
+			await fetchRTCServers({
+				graphqlUrl: this.opts.graphqlUrl,
+				auth: this.auth,
+				tokenRequest: this.requireTokenRequest("realtime"),
+			}),
+		];
 	}
 
 	private requireTokenRequest(scope: "realtime" | "file_inference") {
