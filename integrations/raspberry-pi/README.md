@@ -45,9 +45,15 @@ The integration exchanges `API_KEY` for short-lived SDK tokens; signaling uses o
 
 ## Realtime billing switch
 
-The web console owns `realtime_enabled` for each device profile. Turning it off disconnects the billable session. Turning it on reconnects at the next profile poll.
+At startup, the Pi uses the model bound to the API key in the [web console](https://weights.chat/app/open-center). If no bound model is available, it checks the locally saved model first, then `MODEL_ID`.
 
-Keep `PROFILE_POLL_MS` above zero when using the switch.
+`PROFILE_POLL_MS` controls how often the Pi reads the profile. The default is `20000` (20 seconds). Setting it to `0` disables updates while the app is running.
+
+- Changes to voice parameters apply on the next poll without reconnecting.
+- Selecting another model restarts the systemd service to connect with the new model.
+- Turning off **实时服务** disconnects the billable session. The service keeps polling and reconnects when you turn it back on.
+
+If you started the app manually with `npm start`, restart it yourself after a model switch or a shutdown.
 
 ## Development and checks
 

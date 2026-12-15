@@ -15,7 +15,7 @@ The Pi 4 and Android test matrix is in
 - PipeWire, WirePlumber, and BlueZ.
 - A USB headset with capture and playback devices.
 - Ethernet or 5 GHz Wi-Fi.
-- A Convbased API key with an accessible model and no account-level usage block.
+- A Convbased API key with the `realtime` scope. In the [web console](https://weights.chat/app/open-center), select a model and enable **实时服务** under **设备配置**.
 - A phone that exposes HFP/HSP call audio.
 
 ## Install
@@ -37,7 +37,9 @@ nano ~/convbased-bt/convbased-app.env
 chmod 600 ~/convbased-bt/convbased-app.env
 ```
 
-Set `API_KEY`, select the USB headset in `MIC_DEVICE`, and set `MODEL_ID` if no server profile is bound. Other options are in [convbased-app.env.example](convbased-app.env.example).
+Set `API_KEY` and choose the USB headset in `MIC_DEVICE` using a stable name from `arecord -l`. See [convbased-app.env.example](convbased-app.env.example) for all options.
+
+The default status panel listens on all interfaces at port 8080. Set `WEBUI_PORT=0` to disable it, or bind `WEBUI_HOST` to a trusted interface and set `WEBUI_TOKEN` for the controls.
 
 Keep real keys out of the repository, shell history, screenshots, and issue logs.
 
