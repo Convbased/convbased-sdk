@@ -1,11 +1,12 @@
-// File inference (voice-to-voice) usage sketch. Converts a whole audio file
-// through the model and resolves with a presigned download URL. The SDK opens
-// the session, runs the task, and tears it down for you.
+// File conversion opens a temporary WebRTC session with microphone access.
+// Save the task ID and model ID before submitting to recover a lost result.
 //
 //   import { runFileInferenceDemo } from "./file-inference";
+//   const taskId = crypto.randomUUID();
 //   runFileInferenceDemo({
 //     auth,
 //     modelId: "model_xxx",
+//     taskId,
 //     sourceFile: fileInput.files![0],
 //   }).then((url) => console.log("converted:", url));
 
@@ -14,6 +15,7 @@ import { Convbased, type SdkAuthOptions } from "@convbased/sdk";
 export interface FileInferenceDemoOptions {
 	auth: SdkAuthOptions;
 	modelId: string;
+	taskId?: string;
 	sourceFile: Blob; // the audio to convert
 }
 
@@ -23,6 +25,7 @@ export async function runFileInferenceDemo(
 	const { url } = await Convbased.convertFile({
 		auth: opts.auth,
 		modelId: opts.modelId,
+		taskId: opts.taskId,
 		file: opts.sourceFile,
 		preferences: { pitch: 0, f0_method: "rmvpe" },
 		onProgress: (progress) =>

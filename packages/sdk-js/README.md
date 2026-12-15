@@ -66,15 +66,22 @@ Use `session.update({ pitch: 12, dynamic_f0: true })` to vary the pitch shift wi
 
 ## File conversion
 
-Persist `taskId` and `modelId` before submitting so an interrupted request can be recovered.
+`convertFile()` opens a temporary WebRTC session on HTTPS or localhost. It requests microphone access and sends a microphone track. The service converts the file you pass in `file`. The SDK closes the session when the call finishes or fails.
+
+Generate a new task ID for each conversion. Save it with the model ID before submitting so you can recover the result after a disconnect.
 
 ```ts
-const taskId = crypto.randomUUID(); // Save this identity before submitting.
+const file = fileInput.files?.[0];
+if (!file) throw new Error("Choose an audio file first.");
+
+const modelId = "model_xxx";
+const taskId = crypto.randomUUID();
+// Save modelId and taskId in your application here.
 const { url } = await Convbased.convertFile({
 	auth,
-	modelId: "model_xxx",
+	modelId,
 	taskId,
-	file: fileInput.files[0],
+	file,
 	preferences: { pitch: 2, f0_method: "rmvpe" },
 	onProgress: (progress) => console.log(progress),
 });
@@ -82,20 +89,21 @@ const { url } = await Convbased.convertFile({
 
 The result contains a presigned download URL.
 
-### Errors and recovery
+### Cancellation and recovery
 
-Service refusals throw `SdkServiceError` with `code`, `meter`, `retryable`, `resetAt`, and, for file tasks, `taskId`. Authentication failures use `SdkAuthError`. A live refusal closes the connection and stops input/output tracks; a file-task refusal ends only that task's wait. The SDK does not reconnect or resubmit work after a refusal.
+Aborting a conversion requests cancellation. On a connected `ConvbasedClient`, call `stopTask(taskId)` to cancel one file task. **Calling `stopTask()` without an ID cancels every running and queued file task in that session.** Check for `executionStopped: true` to confirm execution has ended.
 
-A wait timeout or lost connection returns `TASK_EXECUTION_UNKNOWN` with the original task ID. Aborting requests a stop; only `executionStopped: true` confirms execution has ended. Query the original task with a provider authorized for the same model:
+If the wait times out or the connection drops, the SDK throws `TASK_EXECUTION_UNKNOWN`. Look up the original task with the same token provider. The lookup requires no microphone or live connection.
 
 ```ts
 import { ConvbasedClient } from "@convbased/sdk";
 
 const client = new ConvbasedClient({ auth });
-const task = await client.getFileInferenceTask("model_xxx", taskId);
+const task = await client.getFileInferenceTask(modelId, taskId);
+console.log(task?.status, task?.downloadUrl);
 ```
 
-No live connection is needed. The result is `null` when no task is recorded, `accepted` or `unknown` while unresolved, or a terminal `success`, `failure`, or `cancelled` result. Querying does not dispatch work. Do not resubmit an unknown task; missing retry guidance is unspecified.
+The query returns `null` if there is no record. For `accepted` or `unknown`, query again later without resubmitting. The final states are `success`, `failure` and `cancelled`.
 
 ## Text-to-speech
 
@@ -119,6 +127,8 @@ Use `TtsClient.getModes()` to discover each mode's reference, transcript, contex
 Source and reference audio must be at most 100 MB and have a `mp3`, `wav`, `ogg`, `flac`, `m4a`, or `aac` filename extension. Unnamed blobs use `audio.wav`; wrap a blob in a `File` to supply its actual filename.
 
 ## Lower-level clients
+
+Authentication failures raise `SdkAuthError`. For service refusals, check `SdkServiceError` for `code`, `meter`, `retryable`, `resetAt` and, for file tasks, `taskId`. A live refusal closes the connection and stops both tracks. A file-task refusal ends only that task's wait. The SDK does not reconnect or resubmit work after a refusal.
 
 Use `ConvbasedClient` for session events and custom signaling endpoints, or `TtsClient` for the TTS job lifecycle. Both are exported from the package entry point. API types are in [src/convbased.ts](src/convbased.ts), [src/types.ts](src/types.ts), and [src/tts.ts](src/tts.ts).
 

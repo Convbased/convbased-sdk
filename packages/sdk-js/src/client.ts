@@ -333,7 +333,7 @@ export class ConvbasedClient extends TypedEmitter<ClientEvents> {
 		return taskId;
 	}
 
-	/** Cancel a file-inference task. Omit `taskId` to stop the current one. */
+	/** Pass a task ID to cancel one file task. Omitting it cancels all running and queued file tasks in this session. */
 	stopTask(taskId?: string): void {
 		if (!this.signaling?.isOpen) {
 			throw new Error("Cannot stopTask: signaling channel is closed");
