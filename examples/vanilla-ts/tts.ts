@@ -1,6 +1,5 @@
-// Text-to-speech usage sketch. Clone a reference voice and synthesize speech
-// from text. Pure GraphQL under the hood — no WebSocket, no WebRTC. Wire it to a
-// file input + a text field + an <audio> element.
+// Pass a voice sample, its transcript and the text to synthesize.
+// A completed job can return a storage key without a signed playback URL.
 //
 //   import { runTtsDemo } from "./tts";
 //   document.getElementById("synth")!.addEventListener("click", () =>
@@ -17,14 +16,14 @@ import { Convbased, type SdkAuthOptions } from "@convbased/sdk";
 
 export interface TtsDemoOptions {
 	auth: SdkAuthOptions;
-	referenceFile: Blob; // the voice to clone
-	referenceTranscript: string; // what the reference voice says
+	referenceFile: Blob;
+	referenceTranscript: string;
 	text: string;
 	audioEl: HTMLAudioElement;
 }
 
 export async function runTtsDemo(opts: TtsDemoOptions): Promise<void> {
-	// One call: upload the reference voice, submit, and poll until done.
+	// The SDK uploads the reference before submitting the job.
 	const result = await Convbased.textToSpeech({
 		auth: opts.auth,
 		voice: opts.referenceFile,
@@ -40,6 +39,13 @@ export async function runTtsDemo(opts: TtsDemoOptions): Promise<void> {
 			`charged ${result.amountCharged} (balance ${result.balanceAfter})`,
 	);
 
-	opts.audioEl.src = result.url ?? "";
+	if (!result.url) {
+		opts.audioEl.removeAttribute("src");
+		opts.audioEl.load();
+		console.warn("Speech synthesis finished without a playback URL.");
+		return;
+	}
+
+	opts.audioEl.src = result.url;
 	void opts.audioEl.play();
 }

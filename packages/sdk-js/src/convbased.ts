@@ -235,9 +235,8 @@ export async function convertFile(
 }
 
 /**
- * Synthesize speech from text using a reference voice. Uploads the reference
- * (when given a `Blob`), submits the job, and polls until it finishes.
- * Resolves with the synthesized audio's presigned URL and billing details.
+ * Upload any reference audio, submit the job and poll until it finishes.
+ * Check result.url before playback. A completed job can lack a signed URL.
  */
 export async function textToSpeech(
 	opts: TextToSpeechOptions

@@ -107,6 +107,8 @@ The query returns `null` if there is no record. For `accepted` or `unknown`, que
 
 ## Text-to-speech
 
+This example uses a voice sample and its transcript. For speech without a reference in `general` mode, omit both `voice` and `promptText`. A completed job can return `url: null` if the service could not sign a playback link. Clear the previous source in that case.
+
 ```ts
 const result = await Convbased.textToSpeech({
 	auth,
@@ -117,7 +119,14 @@ const result = await Convbased.textToSpeech({
 	onProgress: (status, queuePosition) => console.log(status, queuePosition),
 });
 
-document.querySelector<HTMLAudioElement>("#tts")!.src = result.url!;
+const audio = document.querySelector<HTMLAudioElement>("#tts")!;
+if (result.url) {
+	audio.src = result.url;
+} else {
+	audio.removeAttribute("src");
+	audio.load();
+	console.warn("Speech synthesis finished without a playback URL.");
+}
 ```
 
 Use `TtsClient.getModes()` to discover each mode's reference, transcript, context, and billing requirements. Pass `voices` for ordered references and `promptText` for a reference transcript. Results include `billingQuantity`, `billingUnit`, and optional subtitle timing.

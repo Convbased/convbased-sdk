@@ -1,12 +1,8 @@
-// Text-to-speech client for the Convbased speech service. This path is pure
-// GraphQL — it does not touch WebRTC or the signaling socket. Synthesis is
-// asynchronous: you submit a job, then poll until it reaches a terminal state.
+// TtsClient submits and polls jobs over GraphQL without opening a WebRTC session.
 //
-// Typical flow:
-//   const tts = new TtsClient({ auth });
-//   const { key } = await tts.uploadReferenceAudio(file); // reference voice
-//   const result = await tts.synthesize({ referenceKey: key, text: "This is a synthesis test." });
-//   audio.src = result.url; // presigned, ~1h
+//   const tts = new TtsClient({ auth: { clientId, tokenProvider } });
+//   const result = await tts.synthesize({ references: [file], promptText: transcript, text: "Hello" });
+//   if (result.url) audio.src = result.url;
 
 import { DEFAULT_GRAPHQL_URL } from "./endpoints.js";
 import { graphqlRequest } from "./graphql.js";
